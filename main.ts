@@ -6,8 +6,10 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildDossier } from "./vendor/makefun-game.ts";
 
-const root = process.cwd();
+const root = fileURLToPath(new URL(".", import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR || (existsSync("/output") ? "/output" : join(root, "output"));
 
 function sha256(path: string): string {
@@ -51,5 +53,7 @@ const dossier = {
   },
   files: [...listFiles(join(out, "game"), "game"), ...listFiles(join(out, "screenshots"), "screenshots")],
 };
-writeFileSync(join(out, "dossier.json"), JSON.stringify(dossier, null, 2) + "\n");
+const caps = { text_max_bytes: 163840, screenshots: { max: 4, max_bytes: 262144 }, game_max_files: 993, game_max_bytes: 50331648, game_path_max_bytes: 1000 };
+writeFileSync(join(out, "dossier.json"), buildDossier(out, caps as never));
+console.log(dossier.title + " / " + dossier.genre);
 console.log(`Lantern Bay Kart Cup: wrote game/, screenshots/, dossier.json to ${out}`);
